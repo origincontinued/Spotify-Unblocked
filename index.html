@@ -2,149 +2,92 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Spotify Embed Desktop</title>
+<title>Spotify Embed Power App</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
 <style>
 :root {
-  --bg: #0f172a;
-  --panel: #020617;
-  --border: #1e293b;
-  --accent: #1db954;
-  --muted: #94a3b8;
+  --bg:#0f172a;
+  --panel:#020617;
+  --border:#1e293b;
+  --accent:#1db954;
+  --muted:#94a3b8;
 }
 
-* {
-  box-sizing: border-box;
-  font-family: system-ui;
-}
-
+* { box-sizing:border-box; font-family:system-ui; }
 body {
-  margin: 0;
-  background: var(--bg);
-  color: white;
-  display: flex;
-  height: 100vh;
-  overflow: hidden;
+  margin:0; background:var(--bg); color:white;
+  display:flex; height:100vh; overflow:hidden;
 }
 
 aside {
-  width: 240px;
-  background: var(--panel);
-  border-right: 1px solid var(--border);
-  padding: 16px;
+  width:240px; background:var(--panel);
+  border-right:1px solid var(--border);
+  padding:16px;
 }
-
-aside h1 {
-  color: var(--accent);
-  font-size: 1.3rem;
-}
-
+aside h1 { color:var(--accent); font-size:1.3rem; }
 aside button {
-  width: 100%;
-  background: none;
-  border: none;
-  color: white;
-  padding: 10px;
-  text-align: left;
-  border-radius: 8px;
-  cursor: pointer;
+  width:100%; background:none; border:none;
+  color:white; padding:10px; text-align:left;
+  border-radius:8px; cursor:pointer;
 }
-
-aside button:hover {
-  background: #020617;
-}
+aside button:hover { background:#020617; }
 
 main {
-  flex: 1;
-  padding: 20px;
-  overflow-y: auto;
+  flex:1; padding:20px; overflow-y:auto;
 }
 
 input {
-  width: 100%;
-  padding: 14px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: #020617;
-  color: white;
-  font-size: 1rem;
+  width:100%; padding:14px; border-radius:12px;
+  border:1px solid var(--border);
+  background:#020617; color:white;
+  font-size:1rem;
 }
 
 .grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 16px;
-  margin-top: 20px;
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
+  gap:16px; margin-top:20px;
 }
 
 .card {
-  background: #020617;
-  border-radius: 14px;
-  padding: 10px;
-  cursor: pointer;
-  border: 1px solid var(--border);
-  transition: transform .15s ease;
+  background:#020617; border-radius:14px;
+  padding:10px; cursor:pointer;
+  border:1px solid var(--border);
+  transition:.15s;
+}
+.card:hover { transform:scale(1.05); }
+.card img { width:100%; border-radius:10px; }
+.card strong { display:block; margin-top:6px; }
+.card span { font-size:.85rem; color:var(--muted); }
+
+.queue-item {
+  padding:8px; border-bottom:1px solid var(--border);
+  cursor:pointer;
 }
 
-.card:hover {
-  transform: scale(1.05);
-}
-
-.card img {
-  width: 100%;
-  border-radius: 10px;
-}
-
-.card strong {
-  display: block;
-  margin-top: 6px;
-}
-
-.card span {
-  font-size: .85rem;
-  color: var(--muted);
-}
-
-/* Queue */
-.queue {
-  margin-top: 20px;
-}
-
-.queue div {
-  padding: 8px;
-  border-bottom: 1px solid var(--border);
-  cursor: pointer;
-}
-
-/* Player */
 .player {
-  position: fixed;
-  bottom: 0;
-  left: 240px;
-  right: 0;
-  background: #020617;
-  border-top: 1px solid var(--border);
-  padding: 8px;
+  position:fixed; bottom:0; left:240px; right:0;
+  background:#020617; border-top:1px solid var(--border);
+  padding:8px;
 }
-
 iframe {
-  width: 100%;
-  height: 152px;
-  border: none;
-  border-radius: 12px;
+  width:100%; height:152px;
+  border:none; border-radius:12px;
 }
+.hidden { display:none; }
 </style>
 </head>
 
 <body>
 
 <aside>
-  <h1>🎵 Embed Desktop</h1>
-  <button onclick="home()">🏠 Home</button>
-  <button onclick="historyView()">🕒 History</button>
-  <button onclick="favoritesView()">⭐ Favorites</button>
-  <button onclick="queueView()">📜 Queue</button>
+  <h1>🎵 Embed Power</h1>
+  <button onclick="viewHome()">🏠 Home</button>
+  <button onclick="viewHistory()">🕒 History</button>
+  <button onclick="viewFavorites()">⭐ Favorites</button>
+  <button onclick="viewQueue()">📜 Queue</button>
+  <button onclick="viewPins()">📌 Pins</button>
 </aside>
 
 <main id="content"></main>
@@ -154,107 +97,119 @@ iframe {
 </div>
 
 <script>
+/* ===============================
+   OPTIONAL API PLACEHOLDERS
+   =============================== */
+const SPOTIFY_CLIENT_ID = "9049e4208b1c4f81a80a3b03948b30e9";
+const SPOTIFY_CLIENT_SECRET = "fb9fd4b4bb044699965318faac6311b4";
+// (Unused unless you wire search later)
+
+/* ===============================
+   STATE
+   =============================== */
 const content = document.getElementById("content");
 const player = document.getElementById("player");
 const playerWrap = document.getElementById("playerWrap");
 
-let history = JSON.parse(localStorage.getItem("history") || "[]");
-let favorites = JSON.parse(localStorage.getItem("favorites") || "[]");
-let queue = JSON.parse(localStorage.getItem("queue") || "[]");
+let history = JSON.parse(localStorage.getItem("history")||"[]");
+let favorites = JSON.parse(localStorage.getItem("favorites")||"[]");
+let queue = JSON.parse(localStorage.getItem("queue")||"[]");
+let pins = JSON.parse(localStorage.getItem("pins")||"[]");
 
+/* ===============================
+   HELPERS
+   =============================== */
 function save() {
-  localStorage.setItem("history", JSON.stringify(history));
-  localStorage.setItem("favorites", JSON.stringify(favorites));
-  localStorage.setItem("queue", JSON.stringify(queue));
+  localStorage.setItem("history",JSON.stringify(history));
+  localStorage.setItem("favorites",JSON.stringify(favorites));
+  localStorage.setItem("queue",JSON.stringify(queue));
+  localStorage.setItem("pins",JSON.stringify(pins));
 }
 
-function parse(input) {
-  const m = input.match(/(track|album|playlist|artist)[/:]([a-zA-Z0-9]+)/);
+function parseSpotify(text) {
+  const m = text.match(/(track|album|playlist|artist)[/:]([a-zA-Z0-9]+)/);
   return m ? `${m[1]}/${m[2]}` : null;
 }
 
-async function meta(uri) {
-  const res = await fetch(
+async function getMeta(uri) {
+  const r = await fetch(
     `https://open.spotify.com/oembed?url=https://open.spotify.com/${uri}`
   );
-  return res.json();
+  return r.json();
 }
 
 async function play(uri) {
   player.src = `https://open.spotify.com/embed/${uri}?autoplay=1`;
-  const m = await meta(uri);
-  history.unshift({ uri, meta: m });
-  history = history.slice(0, 50);
+  const meta = await getMeta(uri);
+  history.unshift({uri,meta});
+  history = history.slice(0,50);
   save();
   location.hash = `play=${uri}`;
 }
 
-function addQueue(uri) {
-  queue.push(uri);
-  save();
+function card(item) {
+  const d = document.createElement("div");
+  d.className="card";
+  d.innerHTML=`
+    <img src="${item.meta.thumbnail_url}">
+    <strong>${item.meta.title}</strong>
+    <span>${item.meta.author_name}</span>
+  `;
+  d.onclick=()=>play(item.uri);
+  d.oncontextmenu=e=>{
+    e.preventDefault();
+    favorites.unshift(item); save();
+    alert("⭐ Favorited");
+  };
+  d.draggable=true;
+  d.ondragend=()=>{ queue.push(item.uri); save(); };
+  return d;
 }
 
-function home() {
-  content.innerHTML = `
-    <h2>Paste Spotify Link</h2>
-    <input id="input" placeholder="Track / Album / Playlist / Artist">
+/* ===============================
+   VIEWS
+   =============================== */
+function viewHome() {
+  content.innerHTML=`
+    <h2>Paste Spotify Link or URI</h2>
+    <input id="input" placeholder="spotify:track:… or https://open.spotify.com/…">
     <div class="grid">
       ${feat("playlist/37i9dQZF1DXcBWIGoYBM5M","Today's Top Hits")}
       ${feat("playlist/37i9dQZF1DX4JAvHpjipBk","Rock Classics")}
       ${feat("playlist/37i9dQZF1DX0XUsuxWHRQd","RapCaviar")}
     </div>
   `;
-  document.getElementById("input").onkeydown = e => {
-    if (e.key === "Enter") {
-      const uri = parse(e.target.value);
-      uri ? play(uri) : alert("Invalid Spotify link");
+  document.getElementById("input").onkeydown=e=>{
+    if(e.key==="Enter"){
+      const uri=parseSpotify(e.target.value);
+      uri?play(uri):alert("Invalid Spotify input");
     }
+    if(e.key==="Escape") e.target.value="";
   };
-}
-
-function historyView() {
-  listView("Recently Played", history);
-}
-
-function favoritesView() {
-  listView("Favorites", favorites);
-}
-
-function queueView() {
-  content.innerHTML = `<h2>Queue</h2><div class="queue"></div>`;
-  const q = content.querySelector(".queue");
-  queue.forEach((uri,i)=>{
-    const d=document.createElement("div");
-    d.textContent=uri;
-    d.onclick=()=>play(uri);
-    q.appendChild(d);
-  });
 }
 
 function listView(title, arr) {
-  content.innerHTML = `<h2>${title}</h2><div class="grid"></div>`;
-  const g = content.querySelector(".grid");
-  arr.forEach(item => g.appendChild(card(item)));
+  content.innerHTML=`<h2>${title}</h2><div class="grid"></div>`;
+  const g=content.querySelector(".grid");
+  arr.forEach(i=>g.appendChild(card(i)));
 }
 
-function card(item) {
-  const d = document.createElement("div");
-  d.className = "card";
-  d.innerHTML = `
-    <img src="${item.meta.thumbnail_url}">
-    <strong>${item.meta.title}</strong>
-    <span>${item.meta.author_name}</span>
-  `;
-  d.onclick = () => play(item.uri);
-  d.oncontextmenu = e => {
-    e.preventDefault();
-    favorites.unshift(item);
-    save();
-    alert("Added to favorites ⭐");
-  };
-  d.draggable = true;
-  d.ondragend = () => addQueue(item.uri);
-  return d;
+function viewHistory(){ listView("Recently Played",history); }
+function viewFavorites(){ listView("Favorites",favorites); }
+
+function viewQueue() {
+  content.innerHTML=`<h2>Queue</h2>`;
+  queue.forEach((u,i)=>{
+    const d=document.createElement("div");
+    d.className="queue-item";
+    d.textContent=u;
+    d.onclick=()=>play(u);
+    content.appendChild(d);
+  });
+}
+
+function viewPins() {
+  listView("Pinned Items",pins);
 }
 
 function feat(uri,title){
@@ -267,19 +222,24 @@ function feat(uri,title){
   `;
 }
 
-/* Keyboard */
-document.addEventListener("keydown", e => {
-  if (e.code === "Space") {
-    playerWrap.style.display =
-      playerWrap.style.display === "none" ? "block" : "none";
+/* ===============================
+   KEYBOARD
+   =============================== */
+document.addEventListener("keydown",e=>{
+  if(e.code==="Space"){
+    e.preventDefault();
+    playerWrap.classList.toggle("hidden");
   }
+  if(e.key==="ArrowRight" && queue.length) play(queue.shift());
 });
 
-/* Share URL */
-if (location.hash.startsWith("#play=")) {
+/* ===============================
+   INIT
+   =============================== */
+if(location.hash.startsWith("#play=")){
   play(location.hash.replace("#play=",""));
-} else {
-  home();
+}else{
+  viewHome();
 }
 </script>
 
