@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Spotify Embed Hub</title>
+<title>Spotify Embed Desktop</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
 <style>
 :root {
-  --bg: #020617;
+  --bg: #0f172a;
   --panel: #020617;
   --border: #1e293b;
   --accent: #1db954;
@@ -21,13 +21,13 @@
 
 body {
   margin: 0;
-  background: #0f172a;
+  background: var(--bg);
   color: white;
   display: flex;
   height: 100vh;
+  overflow: hidden;
 }
 
-/* Sidebar */
 aside {
   width: 240px;
   background: var(--panel);
@@ -55,7 +55,6 @@ aside button:hover {
   background: #020617;
 }
 
-/* Main */
 main {
   flex: 1;
   padding: 20px;
@@ -107,6 +106,17 @@ input {
   color: var(--muted);
 }
 
+/* Queue */
+.queue {
+  margin-top: 20px;
+}
+
+.queue div {
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+
 /* Player */
 .player {
   position: fixed;
@@ -130,126 +140,147 @@ iframe {
 <body>
 
 <aside>
-  <h1>🎵 Embed Hub</h1>
-  <button onclick="showHome()">🏠 Home</button>
-  <button onclick="showHistory()">🕒 History</button>
-  <button onclick="showFavorites()">⭐ Favorites</button>
+  <h1>🎵 Embed Desktop</h1>
+  <button onclick="home()">🏠 Home</button>
+  <button onclick="historyView()">🕒 History</button>
+  <button onclick="favoritesView()">⭐ Favorites</button>
+  <button onclick="queueView()">📜 Queue</button>
 </aside>
 
 <main id="content"></main>
 
-<div class="player">
+<div class="player" id="playerWrap">
   <iframe id="player" allow="autoplay; encrypted-media"></iframe>
 </div>
 
 <script>
 const content = document.getElementById("content");
 const player = document.getElementById("player");
+const playerWrap = document.getElementById("playerWrap");
 
-const history = JSON.parse(localStorage.getItem("history") || "[]");
-const favorites = JSON.parse(localStorage.getItem("favorites") || "[]");
+let history = JSON.parse(localStorage.getItem("history") || "[]");
+let favorites = JSON.parse(localStorage.getItem("favorites") || "[]");
+let queue = JSON.parse(localStorage.getItem("queue") || "[]");
 
-/* Utilities */
-function parseSpotify(input) {
-  const match = input.match(/(track|album|playlist|artist)[/:]([a-zA-Z0-9]+)/);
-  if (!match) return null;
-  return `${match[1]}/${match[2]}`;
+function save() {
+  localStorage.setItem("history", JSON.stringify(history));
+  localStorage.setItem("favorites", JSON.stringify(favorites));
+  localStorage.setItem("queue", JSON.stringify(queue));
 }
 
-async function fetchMeta(uri) {
-  const url = `https://open.spotify.com/${uri}`;
+function parse(input) {
+  const m = input.match(/(track|album|playlist|artist)[/:]([a-zA-Z0-9]+)/);
+  return m ? `${m[1]}/${m[2]}` : null;
+}
+
+async function meta(uri) {
   const res = await fetch(
-    `https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`
+    `https://open.spotify.com/oembed?url=https://open.spotify.com/${uri}`
   );
   return res.json();
 }
 
 async function play(uri) {
   player.src = `https://open.spotify.com/embed/${uri}?autoplay=1`;
-
-  const meta = await fetchMeta(uri);
-  history.unshift({ uri, meta });
-  localStorage.setItem("history", JSON.stringify(history.slice(0, 30)));
+  const m = await meta(uri);
+  history.unshift({ uri, meta: m });
+  history = history.slice(0, 50);
+  save();
+  location.hash = `play=${uri}`;
 }
 
-function toggleFavorite(item) {
-  const i = favorites.findIndex(f => f.uri === item.uri);
-  if (i >= 0) favorites.splice(i, 1);
-  else favorites.unshift(item);
-  localStorage.setItem("favorites", JSON.stringify(favorites));
+function addQueue(uri) {
+  queue.push(uri);
+  save();
 }
 
-/* Views */
-function showHome() {
+function home() {
   content.innerHTML = `
-    <h2>Paste a Spotify Link</h2>
-    <input id="input" placeholder="Track / Album / Playlist / Artist link">
-    <p style="color:#94a3b8">Example: https://open.spotify.com/track/...</p>
-
-    <h2>Featured</h2>
+    <h2>Paste Spotify Link</h2>
+    <input id="input" placeholder="Track / Album / Playlist / Artist">
     <div class="grid">
-      ${featured("playlist/37i9dQZF1DXcBWIGoYBM5M", "Today's Top Hits")}
-      ${featured("playlist/37i9dQZF1DX4JAvHpjipBk", "Rock Classics")}
-      ${featured("playlist/37i9dQZF1DX0XUsuxWHRQd", "RapCaviar")}
+      ${feat("playlist/37i9dQZF1DXcBWIGoYBM5M","Today's Top Hits")}
+      ${feat("playlist/37i9dQZF1DX4JAvHpjipBk","Rock Classics")}
+      ${feat("playlist/37i9dQZF1DX0XUsuxWHRQd","RapCaviar")}
     </div>
   `;
-
-  document.getElementById("input").addEventListener("keydown", e => {
+  document.getElementById("input").onkeydown = e => {
     if (e.key === "Enter") {
-      const uri = parseSpotify(e.target.value);
-      if (uri) play(uri);
-      else alert("Invalid Spotify link");
+      const uri = parse(e.target.value);
+      uri ? play(uri) : alert("Invalid Spotify link");
     }
+  };
+}
+
+function historyView() {
+  listView("Recently Played", history);
+}
+
+function favoritesView() {
+  listView("Favorites", favorites);
+}
+
+function queueView() {
+  content.innerHTML = `<h2>Queue</h2><div class="queue"></div>`;
+  const q = content.querySelector(".queue");
+  queue.forEach((uri,i)=>{
+    const d=document.createElement("div");
+    d.textContent=uri;
+    d.onclick=()=>play(uri);
+    q.appendChild(d);
   });
 }
 
-function showHistory() {
-  content.innerHTML = `<h2>Recently Played</h2><div class="grid"></div>`;
-  const grid = content.querySelector(".grid");
-
-  history.forEach(item => {
-    grid.appendChild(card(item));
-  });
+function listView(title, arr) {
+  content.innerHTML = `<h2>${title}</h2><div class="grid"></div>`;
+  const g = content.querySelector(".grid");
+  arr.forEach(item => g.appendChild(card(item)));
 }
 
-function showFavorites() {
-  content.innerHTML = `<h2>Favorites</h2><div class="grid"></div>`;
-  const grid = content.querySelector(".grid");
-
-  favorites.forEach(item => {
-    grid.appendChild(card(item));
-  });
-}
-
-/* Cards */
 function card(item) {
-  const div = document.createElement("div");
-  div.className = "card";
-  div.innerHTML = `
+  const d = document.createElement("div");
+  d.className = "card";
+  d.innerHTML = `
     <img src="${item.meta.thumbnail_url}">
     <strong>${item.meta.title}</strong>
     <span>${item.meta.author_name}</span>
   `;
-  div.onclick = () => play(item.uri);
-  div.oncontextmenu = e => {
+  d.onclick = () => play(item.uri);
+  d.oncontextmenu = e => {
     e.preventDefault();
-    toggleFavorite(item);
-    alert("Toggled favorite ⭐");
+    favorites.unshift(item);
+    save();
+    alert("Added to favorites ⭐");
   };
-  return div;
+  d.draggable = true;
+  d.ondragend = () => addQueue(item.uri);
+  return d;
 }
 
-function featured(uri, title) {
+function feat(uri,title){
   return `
     <div class="card" onclick="play('${uri}')">
       <img src="https://placehold.co/300x300/020617/1db954?text=Spotify">
       <strong>${title}</strong>
-      <span>Click to play</span>
+      <span>Featured</span>
     </div>
   `;
 }
 
-showHome();
+/* Keyboard */
+document.addEventListener("keydown", e => {
+  if (e.code === "Space") {
+    playerWrap.style.display =
+      playerWrap.style.display === "none" ? "block" : "none";
+  }
+});
+
+/* Share URL */
+if (location.hash.startsWith("#play=")) {
+  play(location.hash.replace("#play=",""));
+} else {
+  home();
+}
 </script>
 
 </body>
