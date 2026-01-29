@@ -1,239 +1,255 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <title>My Spotify Hub</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<title>Spotify Embed Hub</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <style>
-    :root {
-      --bg: #0f172a;
-      --panel: #020617;
-      --accent: #1db954;
-      --text: #e5e7eb;
-      --muted: #94a3b8;
-    }
+<style>
+:root {
+  --bg: #020617;
+  --panel: #020617;
+  --border: #1e293b;
+  --accent: #1db954;
+  --muted: #94a3b8;
+}
 
-    * {
-      box-sizing: border-box;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont;
-    }
+* {
+  box-sizing: border-box;
+  font-family: system-ui;
+}
 
-    body {
-      margin: 0;
-      background: linear-gradient(180deg, #020617, #020617);
-      color: var(--text);
-      display: flex;
-      height: 100vh;
-    }
+body {
+  margin: 0;
+  background: #0f172a;
+  color: white;
+  display: flex;
+  height: 100vh;
+}
 
-    /* Sidebar */
-    .sidebar {
-      width: 240px;
-      background: var(--panel);
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-      border-right: 1px solid #1e293b;
-    }
+/* Sidebar */
+aside {
+  width: 240px;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  padding: 16px;
+}
 
-    .logo {
-      font-size: 1.4rem;
-      font-weight: bold;
-      color: var(--accent);
-    }
+aside h1 {
+  color: var(--accent);
+  font-size: 1.3rem;
+}
 
-    .nav button {
-      background: none;
-      border: none;
-      color: var(--text);
-      padding: 10px;
-      text-align: left;
-      font-size: 1rem;
-      cursor: pointer;
-      border-radius: 8px;
-    }
+aside button {
+  width: 100%;
+  background: none;
+  border: none;
+  color: white;
+  padding: 10px;
+  text-align: left;
+  border-radius: 8px;
+  cursor: pointer;
+}
 
-    .nav button:hover {
-      background: #020617;
-    }
+aside button:hover {
+  background: #020617;
+}
 
-    /* Main */
-    .main {
-      flex: 1;
-      padding: 24px;
-      overflow-y: auto;
-    }
+/* Main */
+main {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+}
 
-    h1 {
-      margin-top: 0;
-    }
+input {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #020617;
+  color: white;
+  font-size: 1rem;
+}
 
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 20px;
-    }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
 
-    .card {
-      background: #020617;
-      padding: 14px;
-      border-radius: 14px;
-      cursor: pointer;
-      transition: transform .15s ease;
-      border: 1px solid #1e293b;
-    }
+.card {
+  background: #020617;
+  border-radius: 14px;
+  padding: 10px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  transition: transform .15s ease;
+}
 
-    .card:hover {
-      transform: scale(1.03);
-    }
+.card:hover {
+  transform: scale(1.05);
+}
 
-    .card img {
-      width: 100%;
-      border-radius: 10px;
-      margin-bottom: 10px;
-    }
+.card img {
+  width: 100%;
+  border-radius: 10px;
+}
 
-    .card span {
-      color: var(--muted);
-      font-size: .9rem;
-    }
+.card strong {
+  display: block;
+  margin-top: 6px;
+}
 
-    /* Player */
-    .player {
-      position: fixed;
-      bottom: 0;
-      left: 240px;
-      right: 0;
-      background: #020617;
-      border-top: 1px solid #1e293b;
-      padding: 10px;
-    }
+.card span {
+  font-size: .85rem;
+  color: var(--muted);
+}
 
-    iframe {
-      border-radius: 12px;
-      width: 100%;
-      height: 152px;
-      border: none;
-    }
+/* Player */
+.player {
+  position: fixed;
+  bottom: 0;
+  left: 240px;
+  right: 0;
+  background: #020617;
+  border-top: 1px solid var(--border);
+  padding: 8px;
+}
 
-    /* Search */
-    .search-box {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 20px;
-    }
-
-    input {
-      flex: 1;
-      padding: 12px;
-      border-radius: 10px;
-      border: none;
-      background: #020617;
-      color: white;
-      border: 1px solid #1e293b;
-    }
-
-    .search-box button {
-      padding: 12px 18px;
-      border-radius: 10px;
-      border: none;
-      background: var(--accent);
-      color: black;
-      font-weight: bold;
-      cursor: pointer;
-    }
-
-  </style>
+iframe {
+  width: 100%;
+  height: 152px;
+  border: none;
+  border-radius: 12px;
+}
+</style>
 </head>
 
 <body>
 
-  <!-- Sidebar -->
-  <div class="sidebar">
-    <div class="logo">🎵 Spotify Hub</div>
+<aside>
+  <h1>🎵 Embed Hub</h1>
+  <button onclick="showHome()">🏠 Home</button>
+  <button onclick="showHistory()">🕒 History</button>
+  <button onclick="showFavorites()">⭐ Favorites</button>
+</aside>
 
-    <div class="nav">
-      <button onclick="showHome()">🏠 Home</button>
-      <button onclick="showPlaylists()">📚 Playlists</button>
-      <button onclick="showSearch()">🔍 Search</button>
-    </div>
-  </div>
+<main id="content"></main>
 
-  <!-- Main -->
-  <div class="main" id="content"></div>
-
-  <!-- Player -->
-  <div class="player">
-    <iframe id="player"
-      src="https://open.spotify.com/embed/track/4cOdK2wGLETKBW3PvgPWqT"
-      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture">
-    </iframe>
-  </div>
+<div class="player">
+  <iframe id="player" allow="autoplay; encrypted-media"></iframe>
+</div>
 
 <script>
-  const content = document.getElementById("content");
-  const player = document.getElementById("player");
+const content = document.getElementById("content");
+const player = document.getElementById("player");
 
-  function play(uri) {
-    player.src = `https://open.spotify.com/embed/${uri}`;
-  }
+const history = JSON.parse(localStorage.getItem("history") || "[]");
+const favorites = JSON.parse(localStorage.getItem("favorites") || "[]");
 
-  function showHome() {
-    content.innerHTML = `
-      <h1>Recommended</h1>
-      <div class="grid">
-        ${card("track/4cOdK2wGLETKBW3PvgPWqT", "Never Gonna Give You Up")}
-        ${card("track/7GhIk7Il098yCjg4BQjzvb", "Never Gonna Give You Up")}
-        ${card("album/6tj0rCFQibkxrx2xrEo3wC", "Random Album")}
-      </div>
-    `;
-  }
+/* Utilities */
+function parseSpotify(input) {
+  const match = input.match(/(track|album|playlist|artist)[/:]([a-zA-Z0-9]+)/);
+  if (!match) return null;
+  return `${match[1]}/${match[2]}`;
+}
 
-  function showPlaylists() {
-    content.innerHTML = `
-      <h1>Playlists</h1>
-      <div class="grid">
-        ${card("playlist/37i9dQZF1DXcBWIGoYBM5M", "Today's Top Hits")}
-        ${card("playlist/37i9dQZF1DX0XUsuxWHRQd", "RapCaviar")}
-        ${card("playlist/37i9dQZF1DX4JAvHpjipBk", "Rock Classics")}
-      </div>
-    `;
-  }
+async function fetchMeta(uri) {
+  const url = `https://open.spotify.com/${uri}`;
+  const res = await fetch(
+    `https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`
+  );
+  return res.json();
+}
 
-  function showSearch() {
-    content.innerHTML = `
-      <h1>Search by Spotify Link</h1>
-      <div class="search-box">
-        <input id="searchInput" placeholder="Paste Spotify track / playlist / album link">
-        <button onclick="search()">Play</button>
-      </div>
-      <p style="color:#94a3b8">Example: https://open.spotify.com/track/ID</p>
-    `;
-  }
+async function play(uri) {
+  player.src = `https://open.spotify.com/embed/${uri}?autoplay=1`;
 
-  function search() {
-    const input = document.getElementById("searchInput").value;
-    const match = input.match(/spotify\.com\/(track|album|playlist)\/([a-zA-Z0-9]+)/);
-    if (match) {
-      play(`${match[1]}/${match[2]}`);
-    } else {
-      alert("Invalid Spotify link");
+  const meta = await fetchMeta(uri);
+  history.unshift({ uri, meta });
+  localStorage.setItem("history", JSON.stringify(history.slice(0, 30)));
+}
+
+function toggleFavorite(item) {
+  const i = favorites.findIndex(f => f.uri === item.uri);
+  if (i >= 0) favorites.splice(i, 1);
+  else favorites.unshift(item);
+  localStorage.setItem("favorites", JSON.stringify(favorites));
+}
+
+/* Views */
+function showHome() {
+  content.innerHTML = `
+    <h2>Paste a Spotify Link</h2>
+    <input id="input" placeholder="Track / Album / Playlist / Artist link">
+    <p style="color:#94a3b8">Example: https://open.spotify.com/track/...</p>
+
+    <h2>Featured</h2>
+    <div class="grid">
+      ${featured("playlist/37i9dQZF1DXcBWIGoYBM5M", "Today's Top Hits")}
+      ${featured("playlist/37i9dQZF1DX4JAvHpjipBk", "Rock Classics")}
+      ${featured("playlist/37i9dQZF1DX0XUsuxWHRQd", "RapCaviar")}
+    </div>
+  `;
+
+  document.getElementById("input").addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      const uri = parseSpotify(e.target.value);
+      if (uri) play(uri);
+      else alert("Invalid Spotify link");
     }
-  }
+  });
+}
 
-  function card(uri, title) {
-    return `
-      <div class="card" onclick="play('${uri}')">
-        <img src="https://placehold.co/300x300/020617/1db954?text=Spotify">
-        <strong>${title}</strong><br>
-        <span>Click to play</span>
-      </div>
-    `;
-  }
+function showHistory() {
+  content.innerHTML = `<h2>Recently Played</h2><div class="grid"></div>`;
+  const grid = content.querySelector(".grid");
 
-  showHome();
+  history.forEach(item => {
+    grid.appendChild(card(item));
+  });
+}
+
+function showFavorites() {
+  content.innerHTML = `<h2>Favorites</h2><div class="grid"></div>`;
+  const grid = content.querySelector(".grid");
+
+  favorites.forEach(item => {
+    grid.appendChild(card(item));
+  });
+}
+
+/* Cards */
+function card(item) {
+  const div = document.createElement("div");
+  div.className = "card";
+  div.innerHTML = `
+    <img src="${item.meta.thumbnail_url}">
+    <strong>${item.meta.title}</strong>
+    <span>${item.meta.author_name}</span>
+  `;
+  div.onclick = () => play(item.uri);
+  div.oncontextmenu = e => {
+    e.preventDefault();
+    toggleFavorite(item);
+    alert("Toggled favorite ⭐");
+  };
+  return div;
+}
+
+function featured(uri, title) {
+  return `
+    <div class="card" onclick="play('${uri}')">
+      <img src="https://placehold.co/300x300/020617/1db954?text=Spotify">
+      <strong>${title}</strong>
+      <span>Click to play</span>
+    </div>
+  `;
+}
+
+showHome();
 </script>
 
 </body>
